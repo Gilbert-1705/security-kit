@@ -1,7 +1,8 @@
 name: Commit messages
 
-# A commit may name its co-author, but not link a private work session
-# (Claude-Session trailer). Runs on pull requests only.
+# Runs the central check of the security kit: a commit may name its
+# co-author, but not link a private work session (Claude-Session trailer).
+# Check name: "commit-messages / No session links in commit messages"
 
 on:
   pull_request:
@@ -12,27 +13,6 @@ permissions:
 
 jobs:
   commit-messages:
-    name: No session links in commit messages
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      # actions/checkout v7.0.1
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # A commit may name its co-author, but not link a private work session.
-      - name: Refuse Claude-Session trailers
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          found="$(git log --format='%h %(trailers:key=Claude-Session,valueonly,separator=%x2C)' "$BASE..$HEAD" | awk 'NF > 1')"
-          if [ -n "$found" ]; then
-            echo "::error::These commits carry a Claude-Session trailer:"
-            echo "$found"
-            exit 1
-          fi
-          echo "No session links in $(git rev-list --count "$BASE..$HEAD") commits."
+    uses: Gilbert-1705/security-kit/.github/workflows/reusable-commit-messages.yml@297b145862ce812f3ed1b6f24ee78eb4ac8cc1b7 # v2.1.0
+    permissions:
+      contents: read

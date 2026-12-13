@@ -23,6 +23,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: ShellCheck
@@ -39,3 +40,13 @@ jobs:
           sh="$(sed -n 's/^SEMGREP_VERSION="\([0-9.]*\)".*/\1/p' scripts/install-tools-macos.sh)"
           echo "workflow: $wf, install script: $sh"
           test -n "$wf" && test "$wf" = "$sh"
+
+      - name: Template callers pin a released kit commit
+        run: |
+          for f in security commit-messages; do
+            pin="$(sed -n "s|.*reusable-$f.yml@\([0-9a-f]\{40\}\).*|\1|p" "template/.github/workflows/$f.yml")"
+            tag="$(git tag --points-at "$pin" | head -n 1)"
+            git cat-file -e "$pin:.github/workflows/reusable-$f.yml"
+            echo "$f.yml pins $pin (${tag:-no tag})"
+            test -n "$tag" || { echo "::error::template/.github/workflows/$f.yml pins a commit without a release tag"; exit 1; }
+          done
