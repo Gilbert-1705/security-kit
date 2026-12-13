@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Updates the kit's own workflows. A pull request that changes
+  # .github/workflows/security.yml fails kit-check until template/ follows,
+  # so the template never falls behind the pins the kit runs itself.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # wait a week before proposing a freshly published version:
+    # gives the community time to spot a compromised release
+    cooldown:
+      default-days: 7

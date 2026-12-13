@@ -1,0 +1,51 @@
+name: Kit check
+
+# Checks the kit itself: shell scripts pass ShellCheck, the kit's own
+# security files are the template files (no drift between what the kit runs
+# and what it hands out), and the Semgrep pin is the same everywhere.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Scripts, template and pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: ShellCheck
+        # SC2164 (unchecked cd) in security-review.sh: the directory comes from
+        # git rev-parse right before. Fixed with the next template rollout, so
+        # the repositories keep a byte-identical copy until then.
+        run: |
+          shellcheck --version
+          shellcheck scripts/check-drift.sh scripts/install-tools-macos.sh
+          shellcheck --exclude=SC2164 scripts/security-review.sh template/scripts/security-review.sh
+
+      - name: The kit follows its own template
+        run: bash scripts/check-drift.sh .
+
+      - name: Template files match the kit's own copies
+        run: |
+          for f in .github/workflows/commit-messages.yml; do
+            cmp "template/$f" "$f" || { echo "::error::$f differs from template/$f"; exit 1; }
+          done
+
+      - name: One Semgrep version everywhere
+        run: |
+          wf="$(grep -o 'semgrep==[0-9.]*' template/.github/workflows/security.yml | cut -d= -f3)"
+          sh="$(sed -n 's/^SEMGREP_VERSION="\([0-9.]*\)".*/\1/p' scripts/install-tools-macos.sh)"
+          echo "workflow: $wf, install script: $sh"
+          test -n "$wf" && test "$wf" = "$sh"
