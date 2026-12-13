@@ -22,7 +22,8 @@ clones into `.core` (`CORE_COMMIT`, checked against `CORE_SHA`).
   platforms in `module.yaml`) and a job for the page (`make core`,
   `make check` with `svelte-check --fail-on-warnings`, `make ui-build`).
   Make both required checks in the `main` ruleset, next to
-  “Secret, dependency and SAST scans”.
+  “security / Secret, dependency and SAST scans”. The session-link check runs
+  through the kit's `commit-messages.yml` caller, not as a job in `ci.yml`.
 - **Marketplace:** release and dry-run workflows use the builder
   `prusa3d/prusa-connect-marketplace-publish`, pinned to its commit, with
   `permissions: {}` at the top and `id-token`/`attestations: write` only in the job.

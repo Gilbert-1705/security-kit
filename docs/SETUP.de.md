@@ -9,8 +9,9 @@ Wiederverwendbares Sicherheits- und Review-Grundgerüst für öffentliche GitHub
 - `template/.gitignore`: generische Ausschlussregeln als Startpunkt
 - `template/SECURITY.md`: Sicherheitsrichtlinie mit GitHub Private Vulnerability Reporting
 - `template/.pre-commit-config.yaml`: Gitleaks vor jedem Commit
-- `template/.github/workflows/security.yml`: CI-Prüfungen bei Push, Pull Request und wöchentlichem Zeitplan
-- `template/.github/workflows/commit-messages.yml`: lehnt `Claude-Session`-Trailer in Pull Requests ab
+- `.github/workflows/reusable-security.yml`: zentraler CI-Workflow (Gitleaks, Trivy, Semgrep), den jedes Projekt aufruft
+- `.github/workflows/reusable-commit-messages.yml`: zentrale Prüfung, lehnt `Claude-Session`-Trailer in Pull Requests ab
+- `template/.github/workflows/security.yml` und `commit-messages.yml`: kurze Aufrufer, per Commit-SHA auf ein Kit-Release festgelegt
 - `template/.github/dependabot.yml`: wöchentliche Actions-Updates mit 7 Tagen Wartezeit (weitere Ökosysteme nur bei Bedarf)
 - `template/scripts/security-review.sh`: lokaler Security-Scan für macOS/Linux
 - `scripts/check-drift.sh`: vergleicht ein Repository mit `template/`
@@ -41,6 +42,8 @@ Kopiere den Inhalt von `template/` in die Wurzel eines Projekts (`cp -R template
 - Für PCL-Erweiterungen zusätzlich `profiles/pcl/` (siehe dortiges README)
 
 Die `.gitignore` ist nur ein Basisschutz. Sie verhindert nicht, dass bereits getrackte Dateien weiter versioniert werden. Prüfe `git status` und `git ls-files` zusätzlich. Anschließend mit `scripts/check-drift.sh /pfad/zum/repo` prüfen, ob das Repository dem Kit entspricht.
+
+Die CI-Prüfungen laufen zentral aus diesem Repository. Die Aufrufer im Projekt sind per Commit-SHA festgelegt; Updates kommen als Dependabot-PR im Projekt und werden dort geprüft und gemergt. Unter **Settings → Actions → General** muss das Projekt `Gilbert-1705/security-kit/.github/workflows/*` erlauben. Die Pflicht-Checks heißen dann `security / Secret, dependency and SAST scans` und `commit-messages / No session links in commit messages`.
 
 ## 3. Werkzeuge auf macOS installieren
 
@@ -97,7 +100,7 @@ Nach dem Anlegen des Repositories:
 7. Secret scanning und Push protection aktivieren, sofern für das Repository verfügbar.
 8. Erst nach erfolgreichem Review und manueller Prüfung auf Public umstellen.
 
-Die enthaltene Workflow-Datei pinnt die Checkout-Action auf einen vollständigen Commit-SHA und die Gitleaks-/Trivy-Container auf unveränderliche Image-Digests. Semgrep ist auf eine konkrete Paketversion festgelegt. Maschinelle Scanner-Berichte werden nur temporär auf dem Runner abgelegt und nicht als öffentliche Artefakte hochgeladen, damit potenziell sensible Fundstellen nicht unnötig in CI-Artefakten landen. Prüfe Versionen und Digests regelmäßig und aktualisiere sie kontrolliert.
+Der zentrale Workflow pinnt die Checkout-Action auf einen vollständigen Commit-SHA und die Gitleaks-/Trivy-Container auf unveränderliche Image-Digests. Semgrep ist auf eine konkrete Paketversion festgelegt. Maschinelle Scanner-Berichte werden nur temporär auf dem Runner abgelegt und nicht als öffentliche Artefakte hochgeladen, damit potenziell sensible Fundstellen nicht unnötig in CI-Artefakten landen. Prüfe Versionen und Digests regelmäßig und aktualisiere sie kontrolliert.
 
 ## 7. Wichtige Grenzen
 

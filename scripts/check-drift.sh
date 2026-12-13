@@ -20,8 +20,45 @@ echo "Kit:        $KIT ($(git -C "$KIT" describe --tags --always 2>/dev/null || 
 echo "Repository: $REPO"
 echo
 
-# 1. Files that must be byte-identical to the template.
-for f in .github/workflows/security.yml scripts/security-review.sh .pre-commit-config.yaml; do
+KIT_REPO="Gilbert-1705/security-kit"
+
+# 1. Central workflows: the repository calls them, pinned to a commit of the kit.
+#    The kit itself calls them from the same commit (./.github/workflows/...).
+latest_tag="$(git -C "$KIT" describe --tags --abbrev=0 2>/dev/null || true)"
+check_caller() {
+  local file="$1" reusable="$2" line pin tag
+  if [ ! -f "$REPO/$file" ]; then
+    fail "$file is missing (copy it from template/)"
+    return
+  fi
+  if [ "$REPO" = "$KIT" ] && grep -qE "uses:[[:space:]]*(\./|\\\$/)\.github/workflows/$reusable([[:space:]]|$)" "$REPO/$file"; then
+    pass "$file calls $reusable from the same commit (the kit itself)"
+    return
+  fi
+  line="$(grep -E "uses:[[:space:]]*$KIT_REPO/\.github/workflows/$reusable@" "$REPO/$file" | head -n 1)"
+  pin="$(printf '%s' "$line" | sed -n "s|.*$reusable@\([0-9a-f]\{40\}\).*|\1|p")"
+  if [ -z "$line" ]; then
+    fail "$file does not call $KIT_REPO/.github/workflows/$reusable"
+  elif [ -z "$pin" ]; then
+    fail "$file calls $reusable, but not pinned to a full commit SHA"
+  elif ! git -C "$KIT" cat-file -e "$pin^{commit}" 2>/dev/null; then
+    fail "$file pins $pin, which is not a commit of the kit checkout in $KIT (fetch it?)"
+  elif ! git -C "$KIT" cat-file -e "$pin:.github/workflows/$reusable" 2>/dev/null; then
+    fail "$file pins $pin, which has no .github/workflows/$reusable"
+  else
+    tag="$(git -C "$KIT" tag --points-at "$pin" | head -n 1)"
+    if [ -n "$latest_tag" ] && ! git -C "$KIT" merge-base --is-ancestor "$(git -C "$KIT" rev-list -n 1 "$latest_tag")" "$pin"; then
+      fail "$file pins ${tag:-$pin}, older than the latest kit release $latest_tag"
+    else
+      pass "$file calls $reusable at ${tag:-$pin}"
+    fi
+  fi
+}
+check_caller .github/workflows/security.yml reusable-security.yml
+check_caller .github/workflows/commit-messages.yml reusable-commit-messages.yml
+
+# Files that stay local copies (they run on the developer's machine).
+for f in scripts/security-review.sh .pre-commit-config.yaml; do
   if [ ! -f "$REPO/$f" ]; then
     fail "$f is missing"
   elif cmp -s "$TPL/$f" "$REPO/$f"; then
@@ -85,15 +122,10 @@ fi
 # 4. Rules for every workflow file.
 WF="$REPO/.github/workflows"
 if [ -d "$WF" ]; then
-  if grep -lq 'Claude-Session' "$WF"/*.yml 2>/dev/null; then
-    pass "a workflow refuses Claude-Session trailers"
-  else
-    fail "no workflow refuses Claude-Session trailers (template/.github/workflows/commit-messages.yml)"
-  fi
   for w in "$WF"/*.yml "$WF"/*.yaml; do
     [ -f "$w" ] || continue
     name="workflows/$(basename "$w")"
-    unpinned="$(grep -E '^[[:space:]]*(-[[:space:]]*)?uses:' "$w" | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -vE 'uses:[[:space:]]*\./' || true)"
+    unpinned="$(grep -E '^[[:space:]]*(-[[:space:]]*)?uses:' "$w" | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -vE 'uses:[[:space:]]*(\./|\$/)' || true)"
     if [ -z "$unpinned" ]; then
       pass "$name: all actions pinned to a commit SHA"
     else

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 – 2026-12-13
+
+- **Central workflows:** `reusable-security.yml` and
+  `reusable-commit-messages.yml` (`workflow_call`). Projects call them with a
+  short caller pinned to a commit of the kit; the kit runs them itself from
+  the same commit. Dependabot updates the pins in the projects.
+- **Template:** `security.yml` and `commit-messages.yml` are callers now.
+  Required check names in a project change to
+  `security / Secret, dependency and SAST scans` and
+  `commit-messages / No session links in commit messages`.
+- **check-drift.sh:** checks the caller pins (a kit commit with the workflow,
+  not older than the latest release) instead of byte-identical copies.
+- **security-review.sh:** `cd "$ROOT" || exit 2` (ShellCheck SC2164, was
+  known in 2.0.0).
+- **kit-check.yml:** ShellCheck without exceptions; template callers must pin
+  a released kit commit.
+
 ## 2.0.0 – 2026-12-13
 
 First version as a repository of its own. Brings the kit up to the state of
@@ -26,8 +43,7 @@ the PCL repositories, which had moved ahead of it.
 ### Known
 
 - `security-review.sh` line 11: `cd "$ROOT"` without `|| exit` (ShellCheck
-  SC2164). Harmless, the path comes from `git rev-parse` right before; fixed
-  in the next release together with a rollout to the repositories.
+  SC2164). Fixed in 2.1.0.
 
 ## 1.x – 2026-11-21
 

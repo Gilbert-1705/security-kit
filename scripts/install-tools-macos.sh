@@ -7,7 +7,7 @@
 # With a file argument the versions are also written to that file.
 set -euo pipefail
 
-SEMGREP_VERSION="1.188.0"   # keep equal to template/.github/workflows/security.yml
+SEMGREP_VERSION="1.188.0"   # keep equal to .github/workflows/reusable-security.yml
 LOG_FILE="${1:-}"
 
 if ! command -v brew >/dev/null 2>&1; then
