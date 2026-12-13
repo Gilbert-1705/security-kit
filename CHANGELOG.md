@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **install-tools-macos.sh:** runs the version commands from an array instead
+  of an unquoted variable (Semgrep `unquoted-variable-expansion-in-command`).
+
 ## 2.1.0 – 2026-12-13
 
 - **Central workflows:** `reusable-security.yml` and

@@ -38,9 +38,10 @@ report() {
   echo "# Tool versions – $(date '+%Y-%m-%d %H:%M')"
   echo "macOS: $(sw_vers -productVersion)"
   for cmd in "git --version" "gitleaks version" "trivy --version" "semgrep --version" "pre-commit --version"; do
-    tool="${cmd%% *}"
+    read -r -a argv <<< "$cmd"
+    tool="${argv[0]}"
     if command -v "$tool" >/dev/null 2>&1; then
-      echo "$tool: $($cmd 2>&1 | head -n 1)"
+      echo "$tool: $("${argv[@]}" 2>&1 | head -n 1)"
     else
       echo "$tool: NOT FOUND"
     fi
